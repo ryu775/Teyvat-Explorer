@@ -1,0 +1,29 @@
+const $=id=>document.getElementById(id);
+const STORAGE_KEY="teyvat-explorer-v1";
+let points=[], mapImageData=null, addMode=false, editingId=null, pendingPosition=null;
+const labels={oculus:"神の瞳",chest:"宝箱",seelie:"仙霊",other:"その他"};
+const symbols={oculus:"✧",chest:"宝",seelie:"✦",other:"•"};
+function load(){try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");points=Array.isArray(d.points)?d.points:[];mapImageData=d.mapImage||null;if(mapImageData){$("mapImage").src=mapImageData;$("mapImage").hidden=false;$("mapPlaceholder").hidden=true;}}catch(e){console.warn(e)}render()}
+function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify({points,mapImage:mapImageData}));}
+function visible(p){const types=[...document.querySelectorAll(".type-filter:checked")].map(x=>x.value);return types.includes(p.type)&&(!$("hideAcquired").checked||!p.acquired)}
+function render(){
+ $("markers").innerHTML="";const shown=points.filter(visible);
+ shown.forEach(p=>{const b=document.createElement("button");b.className=`marker ${p.type}${p.acquired?" acquired":""}`;b.style.left=p.x*100+"%";b.style.top=p.y*100+"%";b.textContent=symbols[p.type];b.title=p.name||labels[p.type];b.addEventListener("click",e=>{e.stopPropagation();openPoint(p.id)});$("markers").appendChild(b)});
+ $("pinCount").textContent=shown.length+" 件";$("totalCount").textContent=points.length;$("doneCount").textContent=points.filter(p=>p.acquired).length;$("todoCount").textContent=points.filter(p=>!p.acquired).length;
+ const list=$("pointList");list.innerHTML="";if(!shown.length){list.innerHTML='<p class="empty">表示できる地点がありません。フィルターを確認してください。</p>';return}
+ shown.forEach(p=>{const row=document.createElement("div");row.className="point-row";row.innerHTML=`<span class="point-dot ${p.type}" style="background:${({oculus:"#3d9a9a",chest:"#c28a36",seelie:"#8172b3",other:"#65756b"})[p.type]}"></span><div class="point-main"></div><span class="status">${p.acquired?"取得済み":"未取得"}</span>`;row.querySelector(".point-main").textContent=p.name||labels[p.type];const small=document.createElement("small");small.textContent=labels[p.type];row.querySelector(".point-main").appendChild(small);row.addEventListener("click",()=>openPoint(p.id));list.appendChild(row)});
+}
+function openPoint(id){const p=points.find(x=>x.id===id);if(!p)return;editingId=id;$("dialogTitle").textContent="地点を編集";$("pointType").value=p.type;$("pointName").value=p.name||"";$("pointAcquired").checked=!!p.acquired;$("deletePoint").hidden=false;$("pointDialog").showModal()}
+function newPoint(pos){editingId=null;pendingPosition=pos;$("dialogTitle").textContent="地点を追加";$("pointType").value="oculus";$("pointName").value="";$("pointAcquired").checked=false;$("deletePoint").hidden=true;$("pointDialog").showModal()}
+$("mapUpload").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith("image/"))return alert("画像ファイルを選んでください");const r=new FileReader();r.onload=()=>{mapImageData=r.result;$("mapImage").src=mapImageData;$("mapImage").hidden=false;$("mapPlaceholder").hidden=true;persist()};r.readAsDataURL(f)});
+$("addMode").addEventListener("click",()=>{addMode=!addMode;$("addMode").classList.toggle("active",addMode);$("addMode").textContent=addMode?"追加モード ON":"＋ ピンを追加";$("mapHint").textContent=addMode?"マップ上の追加したい場所をタップ":"マップ画像を読み込むとピンを配置できます"});
+$("mapStage").addEventListener("click",e=>{if(!addMode)return;const r=$("mapImage").hidden?$("mapStage").getBoundingClientRect():$("mapImage").getBoundingClientRect();const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));const y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));addMode=false;$("addMode").classList.remove("active");$("addMode").textContent="＋ ピンを追加";newPoint({x,y})});
+$("pointForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;e.preventDefault();const p={id:editingId||crypto.randomUUID(),type:$("pointType").value,name:$("pointName").value.trim(),acquired:$("pointAcquired").checked};if(editingId){const old=points.find(x=>x.id===editingId);Object.assign(old,p)}else{Object.assign(p,pendingPosition||{x:.5,y:.5});points.push(p)}persist();$("pointDialog").close();render()});
+$("deletePoint").addEventListener("click",()=>{if(!editingId)return;if(confirm("この地点を削除しますか？")){points=points.filter(p=>p.id!==editingId);persist();$("pointDialog").close();render()}});
+$("hideAcquired").addEventListener("change",render);document.querySelectorAll(".type-filter").forEach(x=>x.addEventListener("change",render));
+$("clearFilters").addEventListener("click",()=>{document.querySelectorAll(".type-filter").forEach(x=>x.checked=true);$("hideAcquired").checked=false;render()});
+$("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:1,points,mapImage:mapImageData},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="teyvat-explorer-data.json";a.click();URL.revokeObjectURL(a.href)});
+$("importFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.points))throw Error();points=d.points;mapImageData=d.mapImage||null;if(mapImageData){$("mapImage").src=mapImageData;$("mapImage").hidden=false;$("mapPlaceholder").hidden=true;}persist();render();alert("データを読み込みました")}catch(_){alert("このJSONは読み込めませんでした")}};r.readAsText(f);e.target.value=""});
+$("menuBtn").addEventListener("click",()=>$("menuDialog").showModal());
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+load();

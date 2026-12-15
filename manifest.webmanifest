@@ -1,0 +1,16 @@
+{
+  "name": "Teyvat Explorer",
+  "short_name": "Teyvat Map",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f1e9",
+  "theme_color": "#172b36",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

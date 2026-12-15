@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172b36">
+  <title>Teyvat Explorer</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div><div class="eyebrow">PERSONAL EXPLORATION MAP</div><h1>TEYVAT EXPLORER</h1></div>
+  <button id="menuBtn" class="icon-btn" aria-label="メニュー">☰</button>
+</header>
+<main>
+  <section class="toolbar">
+    <label class="file-button">マップ画像を読み込む<input id="mapUpload" type="file" accept="image/*" hidden></label>
+    <button id="addMode" class="secondary">＋ ピンを追加</button>
+    <button id="exportBtn" class="secondary">データ保存</button>
+    <label class="secondary import-button">データ読込<input id="importFile" type="file" accept="application/json" hidden></label>
+  </section>
+
+  <section class="filters panel">
+    <div class="filter-heading"><strong>表示設定</strong><label class="switch"><input id="hideAcquired" type="checkbox"><span></span></label><span>取得済みを隠す</span></div>
+    <div class="filter-grid">
+      <label><input type="checkbox" class="type-filter" value="oculus" checked> 神の瞳</label>
+      <label><input type="checkbox" class="type-filter" value="chest" checked> 宝箱</label>
+      <label><input type="checkbox" class="type-filter" value="seelie" checked> 仙霊</label>
+      <label><input type="checkbox" class="type-filter" value="other" checked> その他</label>
+    </div>
+  </section>
+
+  <section class="map-shell panel">
+    <div class="map-head"><div><strong>探索マップ</strong><small id="mapHint">マップ画像を読み込むとピンを配置できます</small></div><span id="pinCount">0 件</span></div>
+    <div id="mapViewport" class="map-viewport">
+      <div id="mapStage" class="map-stage">
+        <div id="mapPlaceholder" class="map-placeholder">
+          <div class="compass">✦</div>
+          <strong>テイワット探索マップ</strong>
+          <p>まずはマップ画像を読み込んでください。</p>
+          <span>※この初期版には公式マップ画像・取得履歴は含まれていません。</span>
+        </div>
+        <img id="mapImage" alt="読み込んだマップ" hidden>
+        <div id="markers"></div>
+      </div>
+    </div>
+    <div class="map-foot"><span>地図をタップするとピンを追加</span><span>ピンをタップすると詳細を編集</span></div>
+  </section>
+
+  <section class="stats">
+    <div class="stat panel"><small>登録地点</small><strong id="totalCount">0</strong></div>
+    <div class="stat panel"><small>取得済み</small><strong id="doneCount">0</strong></div>
+    <div class="stat panel"><small>未取得</small><strong id="todoCount">0</strong></div>
+  </section>
+  <section class="panel list-panel">
+    <div class="list-title"><strong>登録した地点</strong><button id="clearFilters" class="text-btn">絞り込み解除</button></div>
+    <div id="pointList" class="point-list"><p class="empty">まだ地点がありません。マップを読み込んで「ピンを追加」から登録できます。</p></div>
+  </section>
+  <p class="notice">このアプリは試作版です。HoYoLABとの自動同期はまだ実装されていません。登録データはこの端末のブラウザ内に保存されます。</p>
+</main>
+
+<dialog id="pointDialog">
+  <form method="dialog" id="pointForm">
+    <h2 id="dialogTitle">地点を追加</h2>
+    <label>種類<select id="pointType"><option value="oculus">神の瞳</option><option value="chest">宝箱</option><option value="seelie">仙霊</option><option value="other">その他</option></select></label>
+    <label>名前<input id="pointName" maxlength="60" placeholder="例：風神の瞳 / 普通の宝箱"></label>
+    <label class="checkline"><input id="pointAcquired" type="checkbox"> 取得済みにする</label>
+    <div class="dialog-actions">
+      <button type="button" id="deletePoint" class="danger" hidden>削除</button>
+      <span></span><button value="cancel" class="secondary">キャンセル</button><button id="savePoint" value="save" class="primary">保存</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="menuDialog">
+  <form method="dialog">
+    <h2>メニュー</h2>
+    <p>登録した探索地点は端末内に保存されます。別の端末へ移す場合は「データ保存」でJSONを書き出してください。</p>
+    <button value="close" class="primary full">閉じる</button>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
